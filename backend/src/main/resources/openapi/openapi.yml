@@ -1,0 +1,1329 @@
+openapi: 3.0.3
+info:
+  title: FlowTrack API
+  version: 1.0.0
+  description: API for production plan, stage, task, workload, and notification management.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+tags:
+  - name: Ping
+  - name: Auth
+  - name: Users
+  - name: Plans
+  - name: Stages
+  - name: Tasks
+  - name: Notifications
+  - name: TaskTemplates
+  - name: Analytics
+paths:
+  /api/ping:
+    get:
+      tags:
+        - Ping
+      summary: Check service health
+      operationId: ping
+      security: []
+      responses:
+        '200':
+          description: Service is available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /api/auth/sign-in:
+    post:
+      tags:
+        - Auth
+      summary: Sign in
+      operationId: signIn
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: User authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register bootstrap admin
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Admin registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /api/auth/change-password:
+    post:
+      tags:
+        - Auth
+      summary: Change password
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password changed
+        '400':
+          description: Invalid old password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /api/users/register:
+    post:
+      tags:
+        - Auth
+      summary: Create user account and send credentials by email
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+      responses:
+        '200':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /api/users/me:
+    get:
+      tags:
+        - Users
+      summary: Get current user
+      operationId: getMe
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+    patch:
+      tags:
+        - Users
+      summary: Update current user
+      operationId: updateMe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+
+  /api/users:
+    get:
+      tags:
+        - Users
+      summary: Get users
+      operationId: getUsers
+      parameters:
+        - name: role
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Role'
+      responses:
+        '200':
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserDto'
+
+  /api/plans:
+    get:
+      tags:
+        - Plans
+      summary: Get visible production plans
+      operationId: getPlans
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PlanStatus'
+      responses:
+        '200':
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanDto'
+    post:
+      tags:
+        - Plans
+      summary: Create production plan
+      operationId: createPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlanRequest'
+      responses:
+        '200':
+          description: Plan created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDto'
+
+  /api/plans/{planId}:
+    get:
+      tags:
+        - Plans
+      summary: Get production plan
+      operationId: getPlan
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDetailsDto'
+    patch:
+      tags:
+        - Plans
+      summary: Update production plan
+      operationId: updatePlan
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlanRequest'
+      responses:
+        '200':
+          description: Plan updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanDto'
+    delete:
+      tags:
+        - Plans
+      summary: Delete production plan
+      operationId: deletePlan
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      responses:
+        '204':
+          description: Plan deleted
+
+  /api/plans/{planId}/stages:
+    get:
+      tags:
+        - Stages
+      summary: Get plan stages
+      operationId: getStages
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      responses:
+        '200':
+          description: Stages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StageDto'
+    post:
+      tags:
+        - Stages
+      summary: Create stage
+      operationId: createStage
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStageRequest'
+      responses:
+        '200':
+          description: Stage created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageDto'
+
+  /api/stages/{stageId}:
+    patch:
+      tags:
+        - Stages
+      summary: Update stage
+      operationId: updateStage
+      parameters:
+        - $ref: '#/components/parameters/StageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStageRequest'
+      responses:
+        '200':
+          description: Stage updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageDto'
+    delete:
+      tags:
+        - Stages
+      summary: Delete stage
+      operationId: deleteStage
+      parameters:
+        - $ref: '#/components/parameters/StageId'
+      responses:
+        '204':
+          description: Stage deleted
+
+  /api/stages/{stageId}/tasks:
+    post:
+      tags:
+        - Tasks
+      summary: Create task in stage
+      operationId: createTask
+      parameters:
+        - $ref: '#/components/parameters/StageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '200':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDto'
+
+  /api/tasks:
+    get:
+      tags:
+        - Tasks
+      summary: Get visible tasks
+      operationId: getTasks
+      parameters:
+        - name: planId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: stageId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: assigneeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+      responses:
+        '200':
+          description: Tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskDto'
+
+  /api/tasks/my:
+    get:
+      tags:
+        - Tasks
+      summary: Get current user tasks
+      operationId: getMyTasks
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+      responses:
+        '200':
+          description: Current user tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskDto'
+
+  /api/tasks/{taskId}:
+    get:
+      tags:
+        - Tasks
+      summary: Get task
+      operationId: getTask
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDto'
+    patch:
+      tags:
+        - Tasks
+      summary: Update task
+      operationId: updateTask
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDto'
+    delete:
+      tags:
+        - Tasks
+      summary: Delete task
+      operationId: deleteTask
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '204':
+          description: Task deleted
+
+  /api/tasks/{taskId}/comments:
+    get:
+      tags:
+        - Tasks
+      summary: Get task comments
+      operationId: getTaskComments
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Task comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentDto'
+    post:
+      tags:
+        - Tasks
+      summary: Add task comment
+      operationId: addTaskComment
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCommentRequest'
+      responses:
+        '200':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentDto'
+
+  /api/notifications:
+    get:
+      tags:
+        - Notifications
+      summary: Get current user notifications
+      operationId: getNotifications
+      parameters:
+        - name: unreadOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationDto'
+
+  /api/notifications/{notificationId}/read:
+    patch:
+      tags:
+        - Notifications
+      summary: Mark notification as read
+      operationId: markNotificationRead
+      parameters:
+        - $ref: '#/components/parameters/NotificationId'
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDto'
+
+  /api/notifications/read-all:
+    post:
+      tags:
+        - Notifications
+      summary: Mark all current user notifications as read
+      operationId: markAllNotificationsRead
+      responses:
+        '200':
+          description: Notifications marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /api/task-templates:
+    get:
+      tags:
+        - TaskTemplates
+      summary: Get task templates
+      operationId: getTaskTemplates
+      responses:
+        '200':
+          description: Task templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskTemplateDto'
+    post:
+      tags:
+        - TaskTemplates
+      summary: Create task template
+      operationId: createTaskTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskTemplateRequest'
+      responses:
+        '200':
+          description: Task template created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskTemplateDto'
+
+  /api/task-templates/{templateId}:
+    patch:
+      tags:
+        - TaskTemplates
+      summary: Update task template
+      operationId: updateTaskTemplate
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskTemplateRequest'
+      responses:
+        '200':
+          description: Task template updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskTemplateDto'
+    delete:
+      tags:
+        - TaskTemplates
+      summary: Delete task template
+      operationId: deleteTaskTemplate
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        '204':
+          description: Task template deleted
+
+  /api/analytics/dashboard:
+    get:
+      tags:
+        - Analytics
+      summary: Get dashboard summary
+      operationId: getDashboardSummary
+      responses:
+        '200':
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummaryDto'
+
+  /api/analytics/team-workload:
+    get:
+      tags:
+        - Analytics
+      summary: Get team workload
+      operationId: getTeamWorkload
+      responses:
+        '200':
+          description: Team workload
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamWorkloadDto'
+
+components:
+  parameters:
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StageId:
+      name: stageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NotificationId:
+      name: notificationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TemplateId:
+      name: templateId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    StatusResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+
+    Role:
+      type: string
+      enum:
+        - ADMIN
+        - MANAGER
+        - EXECUTOR
+
+    PlanStatus:
+      type: string
+      enum:
+        - PLANNED
+        - ACTIVE
+        - COMPLETED
+        - ARCHIVED
+
+    StageStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACTIVE
+        - COMPLETED
+
+    TaskStatus:
+      type: string
+      enum:
+        - TODO
+        - IN_PROGRESS
+        - DONE
+        - BLOCKED
+
+    TaskPriority:
+      type: string
+      enum:
+        - LOW
+        - MEDIUM
+        - HIGH
+        - CRITICAL
+
+    NotificationType:
+      type: string
+      enum:
+        - TASK_ASSIGNED
+        - COMMENT_ADDED
+        - STAGE_COMPLETED
+        - STAGE_ACTIVATED
+        - PLAN_COMPLETED
+
+    UserDto:
+      type: object
+      required:
+        - id
+        - email
+        - name
+        - role
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - name
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 8
+
+    RegisterUserRequest:
+      type: object
+      required:
+        - email
+        - name
+        - role
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          minLength: 1
+        role:
+          $ref: '#/components/schemas/Role'
+
+    SignInRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    ChangePasswordRequest:
+      type: object
+      required:
+        - oldPassword
+        - newPassword
+      properties:
+        oldPassword:
+          type: string
+          minLength: 8
+        newPassword:
+          type: string
+          minLength: 8
+
+    UserUpdateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+
+    AuthResponse:
+      type: object
+      required:
+        - accessToken
+        - user
+      properties:
+        accessToken:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserDto'
+
+    PlanDto:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - progress
+        - createdById
+        - createdByName
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/PlanStatus'
+        progress:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+        startDate:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+        createdById:
+          type: string
+          format: uuid
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PlanDetailsDto:
+      allOf:
+        - $ref: '#/components/schemas/PlanDto'
+        - type: object
+          required:
+            - stages
+          properties:
+            stages:
+              type: array
+              items:
+                $ref: '#/components/schemas/StageDto'
+
+    CreatePlanRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+
+    UpdatePlanRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/PlanStatus'
+        startDate:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+
+    StageDto:
+      type: object
+      required:
+        - id
+        - planId
+        - title
+        - order
+        - status
+        - progress
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        order:
+          type: integer
+          format: int32
+        status:
+          $ref: '#/components/schemas/StageStatus'
+        progress:
+          type: integer
+          format: int32
+        deadline:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateStageRequest:
+      type: object
+      required:
+        - title
+        - order
+      properties:
+        title:
+          type: string
+          minLength: 1
+        order:
+          type: integer
+          format: int32
+          minimum: 1
+        deadline:
+          type: string
+          format: date
+
+    UpdateStageRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        order:
+          type: integer
+          format: int32
+          minimum: 1
+        status:
+          $ref: '#/components/schemas/StageStatus'
+        deadline:
+          type: string
+          format: date
+
+    TaskDto:
+      type: object
+      required:
+        - id
+        - planId
+        - stageId
+        - title
+        - status
+        - priority
+        - estimatedHours
+        - spentHours
+        - attachments
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        stageId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        assigneeId:
+          type: string
+          format: uuid
+        assigneeName:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        estimatedHours:
+          type: number
+        spentHours:
+          type: number
+        deadline:
+          type: string
+          format: date
+        attachments:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        assigneeId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        estimatedHours:
+          type: number
+        spentHours:
+          type: number
+        deadline:
+          type: string
+          format: date
+        attachments:
+          type: array
+          items:
+            type: string
+
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        assigneeId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        estimatedHours:
+          type: number
+        spentHours:
+          type: number
+        deadline:
+          type: string
+          format: date
+        attachments:
+          type: array
+          items:
+            type: string
+
+    CommentDto:
+      type: object
+      required:
+        - id
+        - taskId
+        - authorId
+        - authorName
+        - text
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        authorId:
+          type: string
+          format: uuid
+        authorName:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AddCommentRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          minLength: 1
+
+    NotificationDto:
+      type: object
+      required:
+        - id
+        - userId
+        - title
+        - message
+        - type
+        - read
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    TaskTemplateDto:
+      type: object
+      required:
+        - id
+        - title
+        - defaultEstimatedHours
+        - defaultPriority
+        - checklist
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        defaultEstimatedHours:
+          type: number
+        defaultPriority:
+          $ref: '#/components/schemas/TaskPriority'
+        checklist:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateTaskTemplateRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        defaultEstimatedHours:
+          type: number
+        defaultPriority:
+          $ref: '#/components/schemas/TaskPriority'
+        checklist:
+          type: array
+          items:
+            type: string
+
+    UpdateTaskTemplateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        defaultEstimatedHours:
+          type: number
+        defaultPriority:
+          $ref: '#/components/schemas/TaskPriority'
+        checklist:
+          type: array
+          items:
+            type: string
+
+    DashboardSummaryDto:
+      type: object
+      required:
+        - totalPlans
+        - activePlans
+        - completedPlans
+        - overdueTasks
+        - totalTasks
+        - completedTasks
+        - plannedHours
+        - spentHours
+      properties:
+        totalPlans:
+          type: integer
+          format: int32
+        activePlans:
+          type: integer
+          format: int32
+        completedPlans:
+          type: integer
+          format: int32
+        overdueTasks:
+          type: integer
+          format: int32
+        totalTasks:
+          type: integer
+          format: int32
+        completedTasks:
+          type: integer
+          format: int32
+        plannedHours:
+          type: number
+        spentHours:
+          type: number
+
+    TeamWorkloadDto:
+      type: object
+      required:
+        - userId
+        - userName
+        - assignedTasks
+        - completedTasks
+        - overdueTasks
+        - plannedHours
+        - spentHours
+      properties:
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        assignedTasks:
+          type: integer
+          format: int32
+        completedTasks:
+          type: integer
+          format: int32
+        overdueTasks:
+          type: integer
+          format: int32
+        plannedHours:
+          type: number
+        spentHours:
+          type: number
